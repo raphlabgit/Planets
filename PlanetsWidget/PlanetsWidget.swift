@@ -120,7 +120,7 @@ struct PlanetsWidgetView: View {
     /// La contemplation (ou, en attendant la première image, le petit système solaire).
     @ViewBuilder private var space: some View {
         if let frame = entry.frame {
-            LiveSpaceView(frame: frame, index: entry.index)
+            LiveSpaceView(frame: frame, index: entry.index, date: entry.date)
         } else {
             OrbitScene(date: entry.date)
         }

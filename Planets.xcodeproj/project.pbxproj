@@ -8,6 +8,8 @@
 
 /* Begin PBXBuildFile section */
 		C0FFEE000000000000000014 /* PlanetsWidget.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000011 /* PlanetsWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		C0FFEE000000000000000021 /* ClockHandRotationKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000020 /* ClockHandRotationKit.xcframework */; platformFilters = (ios, ); };
+		C0FFEE000000000000000022 /* ClockHandRotationKit.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = C0FFEE000000000000000020 /* ClockHandRotationKit.xcframework */; platformFilters = (ios, ); settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -32,11 +34,23 @@
 			name = "Embed Foundation Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		C0FFEE000000000000000023 /* Embed Frameworks */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 10;
+			files = (
+				C0FFEE000000000000000022 /* ClockHandRotationKit.xcframework in Embed Frameworks */,
+			);
+			name = "Embed Frameworks";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		C0FFEE000000000000000011 /* PlanetsWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PlanetsWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		C0FFEE000000000000000001 /* Planets.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Planets.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		C0FFEE000000000000000020 /* ClockHandRotationKit.xcframework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.xcframework; path = ClockHandRotationKit.xcframework; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -93,6 +107,7 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				C0FFEE000000000000000021 /* ClockHandRotationKit.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -104,8 +119,17 @@
 			children = (
 				C0FFEE000000000000000002 /* Planets */,
 				C0FFEE000000000000000012 /* PlanetsWidget */,
+				C0FFEE000000000000000024 /* Frameworks */,
 				C0FFEE000000000000000005 /* Products */,
 			);
+			sourceTree = "<group>";
+		};
+		C0FFEE000000000000000024 /* Frameworks */ = {
+			isa = PBXGroup;
+			children = (
+				C0FFEE000000000000000020 /* ClockHandRotationKit.xcframework */,
+			);
+			path = Frameworks;
 			sourceTree = "<group>";
 		};
 		C0FFEE000000000000000005 /* Products */ = {
@@ -128,6 +152,7 @@
 				C0FFEE000000000000000003 /* Frameworks */,
 				C0FFEE000000000000000008 /* Resources */,
 				C0FFEE000000000000000015 /* Embed Foundation Extensions */,
+				C0FFEE000000000000000023 /* Embed Frameworks */,
 			);
 			buildRules = (
 			);
@@ -307,7 +332,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Entitlements/Planets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -347,7 +372,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Entitlements/Planets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -385,7 +410,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Entitlements/PlanetsWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -425,7 +450,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Entitlements/PlanetsWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 12;
+				CURRENT_PROJECT_VERSION = 13;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
