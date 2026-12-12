@@ -5,7 +5,7 @@
 //  L'animation de contemplation dans le widget. Un widget ne peut pas recalculer sa vue en
 //  continu : le système n'affiche que des images successives (les entrées de la chronologie).
 //  On fait donc tourner la vraie simulation de l'app (Simulation.swift, partagé avec l'app) et on
-//  en garde une image toutes les 4 secondes de simulation ; le widget en affiche une par minute.
+//  en garde une image toutes les 6 secondes de simulation ; le widget en affiche une par minute.
 //
 //  Sur iPhone et iPad, entre deux images, tout reste en mouvement grâce à la rotation continue
 //  des aiguilles d'horloge de WidgetKit (ClockHand.swift) : chaque planète file pendant la minute
