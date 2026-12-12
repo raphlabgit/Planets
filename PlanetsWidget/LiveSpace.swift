@@ -40,8 +40,8 @@ struct FrameDrift {
     /// Angle de départ (radians, à l'écran), au moment de l'image.
     let angle: Double
 
-    /// Durée d'un tour complet : l'arc d'une minute en fait 1/30 (12°), presque une droite.
-    static let period = 1800.0
+    /// Durée d'un tour complet : l'arc d'une minute en fait 1/10 (36°), une courbe douce.
+    static let period = 600.0
 
     /// Arc qui va de `from` à `to` en `seconds` secondes (nil si le corps ne bouge presque pas).
     init?(from: Vec2, to: Vec2, seconds: Double) {
@@ -244,13 +244,14 @@ extension View {
     }
 
     /// Fait filer la vue le long de `drift` pendant la minute qui suit `date` (iPhone, iPad).
-    /// La vue est décalée dans un cadre minuscule placé au centre de l'arc, et c'est ce cadre
+    /// La vue est décalée dans un cadre carré centré sur le centre de l'arc, et c'est ce cadre
     /// qui tourne.
     func drifting(_ drift: FrameDrift, date: Date) -> some View {
         let phi = drift.angle - ContinuousRotation.angle(at: date, period: FrameDrift.period)
+        let side = 2 * drift.radius + 60
         return self
             .offset(x: drift.radius * cos(phi), y: drift.radius * sin(phi))
-            .frame(width: 1, height: 1)
+            .frame(width: side, height: side)
             .spinning(period: FrameDrift.period)
             .position(x: drift.cx, y: drift.cy)
     }
@@ -269,6 +270,13 @@ struct LiveSpaceView: View {
 
     var body: some View {
         ZStack(alignment: .topLeading) {
+            // Galaxie lointaine qui tourne lentement (un tour par minute), toujours présente.
+            GeometryReader { proxy in
+                DistantGalaxy()
+                    .frame(width: 46, height: 46)
+                    .spinning(period: 60)
+                    .position(x: proxy.size.width * 0.18, y: proxy.size.height * 0.22)
+            }
             ForEach(frame.planets) { planet in
                 if ContinuousRotation.isAvailable, let drift = planet.drift {
                     PlanetDot(planet: planet)
@@ -381,12 +389,46 @@ private struct BlackHoleView: View {
                     center: .center, startRadius: 0, endRadius: hole.horizon
                 ))
                 .frame(width: 2 * hole.horizon, height: 2 * hole.horizon)
-            // Le trou noir tourne sans arrêt (sens antihoraire, comme dans l'app).
-            Image("WidgetBlackHole")
-                .resizable()
-                .frame(width: hole.diameter, height: hole.diameter)
-                .spinning(period: 4, clockwise: false, fallback: hole.rotation)
+            // Le trou noir tourne sans arrêt (sens antihoraire, comme dans l'app), avec un
+            // amas de matière brillant sur son anneau pour qu'on voie la rotation.
+            ZStack {
+                Image("WidgetBlackHole")
+                    .resizable()
+                Circle()
+                    .fill(RadialGradient(
+                        colors: [.white, Color(red: 1, green: 0.75, blue: 0.3), Color(red: 1, green: 0.4, blue: 0).opacity(0)],
+                        center: .center, startRadius: 0, endRadius: hole.diameter * 0.07
+                    ))
+                    .frame(width: hole.diameter * 0.14, height: hole.diameter * 0.14)
+                    .offset(x: hole.diameter * 0.2)
+            }
+            .frame(width: hole.diameter, height: hole.diameter)
+            .spinning(period: 4, clockwise: false, fallback: hole.rotation)
         }
         .opacity(hole.opacity)
+    }
+}
+
+/// Petite galaxie spirale en arrière-plan : deux bras lumineux autour d'un cœur.
+private struct DistantGalaxy: View {
+    var body: some View {
+        ZStack {
+            ForEach(0..<2) { arm in
+                Capsule()
+                    .fill(LinearGradient(
+                        colors: [Color(red: 0.7, green: 0.75, blue: 1).opacity(0.55), .clear],
+                        startPoint: .leading, endPoint: .trailing
+                    ))
+                    .frame(width: 22, height: 6)
+                    .offset(x: 10, y: 3)
+                    .rotationEffect(.degrees(Double(arm) * 180))
+            }
+            Circle()
+                .fill(RadialGradient(colors: [.white.opacity(0.9), Color(red: 0.7, green: 0.75, blue: 1).opacity(0)],
+                                     center: .center, startRadius: 0, endRadius: 7))
+                .frame(width: 14, height: 14)
+        }
+        .rotationEffect(.degrees(-20))
+        .scaleEffect(x: 1, y: 0.6)
     }
 }
