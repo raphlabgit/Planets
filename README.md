@@ -93,7 +93,7 @@ L'extension `PlanetsWidget` ajoute un widget **Planets** disponible dans toutes 
 
 - **Petit (2×2)** : l'animation de contemplation (la vraie simulation de l'app : gravité, fusions,
   soleils, trous noirs, vaisseau). Un widget ne peut pas recalculer sa vue en continu : il calcule une image
-  toutes les 4 secondes de simulation et en affiche une par minute. Sur iPhone et iPad, entre deux images,
+  toutes les 6 secondes de simulation et en affiche une par minute. Sur iPhone et iPad, entre deux images,
   chaque planète file vers sa place suivante et les trous noirs et les soleils tournent, grâce à la rotation
   continue des aiguilles d'horloge de WidgetKit (`PlanetsWidget/ClockHand.swift`, repris de
   [ClockHandKit](https://github.com/giljihun/ClockHandKit), licence MIT ; API non documentée, qui peut cesser

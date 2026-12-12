@@ -88,7 +88,7 @@ struct SpaceFrame {
 
 enum ContemplationRecorder {
     /// Secondes de simulation entre deux images.
-    static let secondsPerFrame = 4.0
+    static let secondsPerFrame = 6.0
     /// Durée du glissement des planètes au changement d'image, sans rotation continue (Mac).
     static let glideDuration = 2.0
 
@@ -130,16 +130,25 @@ enum ContemplationRecorder {
 
         advance(warmup)
         var generations: [Int: Int] = [:]
-        var lastPositions: [Int: Vec2] = [:]
-        let jump = Double(min(size.width, size.height)) / 3
+        var last: [Int: (position: Vec2, velocity: Vec2)] = [:]
+        let tolerance = max(30, Double(min(size.width, size.height)) / 4)
         var frames: [SpaceFrame] = []
         for index in 0..<count {
             if index > 0 { advance(secondsPerFrame) }
+            let reference = simulation.settings.maxSize
             for planet in simulation.planets {
-                if let last = lastPositions[planet.id], (planet.position - last).length > jump {
-                    generations[planet.id, default: 0] += 1
+                let velocity = planet.velocity * planet.mobility(reference: reference)
+                // Une planète qui a traversé un bord est loin de l'endroit où sa vitesse l'aurait
+                // menée : elle change d'identifiant et réapparaît au lieu de filer à travers tout
+                // le widget. (Comparer à la seule distance parcourue ne suffit pas : en 6 s de
+                // simulation, une planète rapide traverse un tiers du widget.)
+                if let previous = last[planet.id] {
+                    let expected = previous.position + (previous.velocity + velocity) * (0.5 * secondsPerFrame)
+                    if (planet.position - expected).length > tolerance {
+                        generations[planet.id, default: 0] += 1
+                    }
                 }
-                lastPositions[planet.id] = planet.position
+                last[planet.id] = (planet.position, velocity)
             }
             frames.append(capture(simulation, generations: generations))
         }
@@ -250,6 +259,10 @@ extension View {
         let phi = drift.angle - ContinuousRotation.angle(at: date, period: FrameDrift.period)
         let side = 2 * drift.radius + 60
         return self
+            // Contre-rotation : la vue garde son orientation pendant que le cadre tourne
+            // (retournée puis tournée dans l'autre sens, elle tourne de −θ sans être retournée).
+            .scaleEffect(x: -1, y: 1)
+            .spinning(period: FrameDrift.period, clockwise: false)
             .offset(x: drift.radius * cos(phi), y: drift.radius * sin(phi))
             .frame(width: side, height: side)
             .spinning(period: FrameDrift.period)
