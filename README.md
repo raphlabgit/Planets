@@ -92,12 +92,12 @@ L'extension `PlanetsWidget` ajoute un widget **Planets** disponible dans toutes 
 (la mise en page s'adapte à chacune) :
 
 - **Petit (2×2)** : l'animation de contemplation (la vraie simulation de l'app : gravité, fusions,
-  soleils, trous noirs, vaisseau). Un widget ne peut pas s'animer en continu : il calcule une image
-  toutes les 2 secondes de simulation, en affiche une nouvelle chaque minute, et les planètes glissent
-  pendant 2 secondes vers leur nouvelle position. Sur iPhone et iPad, entre deux images, les trous noirs
-  et la surface des soleils tournent en continu, et les petites planètes proches d'un soleil tournent autour de lui
-  (rotation des aiguilles d'horloge d'Apple, via la bibliothèque `Frameworks/ClockHandRotationKit.xcframework`,
-  licence MIT, iOS seulement ; API non documentée, qui peut cesser de fonctionner avec une mise à jour d'iOS).
+  soleils, trous noirs, vaisseau). Un widget ne peut pas recalculer sa vue en continu : il calcule une image
+  toutes les 4 secondes de simulation et en affiche une par minute. Sur iPhone et iPad, entre deux images,
+  chaque planète file vers sa place suivante et les trous noirs et les soleils tournent, grâce à la rotation
+  continue des aiguilles d'horloge de WidgetKit (`PlanetsWidget/ClockHand.swift`, repris de
+  [ClockHandKit](https://github.com/giljihun/ClockHandKit), licence MIT ; API non documentée, qui peut cesser
+  de fonctionner avec une mise à jour d'iOS). Sur Mac, les planètes glissent 2 secondes à chaque nouvelle image.
 - **Moyen (4×2)** : la même animation, avec le meilleur temps du mode jeu « Deviens un soleil »,
   le mode en cours (jeu ou contemplation) et le nombre de planètes des préférences.
 - **Grand (4×4)** : l'animation en grand, les statistiques sur une ligne en dessous.

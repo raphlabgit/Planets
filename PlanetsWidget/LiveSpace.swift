@@ -2,23 +2,23 @@
 //  LiveSpace.swift
 //  PlanetsWidget
 //
-//  L'animation de contemplation dans le widget. Un widget ne peut pas s'animer en continu :
-//  le système n'affiche que des images successives (les entrées de la chronologie). On fait donc
-//  tourner la vraie simulation de l'app (Simulation.swift, partagé avec l'app) et on en garde une
-//  image toutes les 2 secondes de simulation. Le widget passe à l'image suivante chaque minute,
-//  et les planètes glissent pendant 2 secondes vers leur nouvelle position.
+//  L'animation de contemplation dans le widget. Un widget ne peut pas recalculer sa vue en
+//  continu : le système n'affiche que des images successives (les entrées de la chronologie).
+//  On fait donc tourner la vraie simulation de l'app (Simulation.swift, partagé avec l'app) et on
+//  en garde une image toutes les 4 secondes de simulation ; le widget en affiche une par minute.
 //
-//  Sur iPhone et iPad, entre deux images, une rotation continue (ClockHandRotationKit, la
-//  rotation des aiguilles de l'horloge d'Apple) fait tourner les trous noirs et la surface des
-//  soleils, et les petites planètes proches d'un soleil tournent autour de lui. Sur Mac, la
-//  bibliothèque n'existe pas : le widget garde seulement les images successives.
+//  Sur iPhone et iPad, entre deux images, tout reste en mouvement grâce à la rotation continue
+//  des aiguilles d'horloge de WidgetKit (ClockHand.swift) : chaque planète file pendant la minute
+//  vers la place qu'elle aura à l'image suivante, sur un grand arc de cercle presque droit, et les
+//  trous noirs et la surface des soleils tournent sur eux-mêmes. Sur Mac (pas de rotation
+//  continue), les planètes glissent pendant 2 secondes au changement d'image.
+//
+//  Toutes les durées de rotation divisent 3 600 s : quelle que soit l'origine du temps choisie
+//  par WidgetKit (minuit, 1970, 2001…), l'angle des aiguilles à un instant donné est connu.
 //
 
 import SwiftUI
 import WidgetKit
-#if canImport(ClockHandRotationKit)
-import ClockHandRotationKit
-#endif
 
 // MARK: - Images de la simulation
 
@@ -29,19 +29,40 @@ struct FramePlanet: Identifiable {
     let x, y, radius: Double
     let hue, saturation: Double
     let sunness: Double
-    /// Petite planète en orbite autour d'un soleil (rotation continue sur iPhone et iPad).
-    var orbit: FrameOrbit?
+    /// Trajet jusqu'à l'image suivante (rotation continue sur iPhone et iPad).
+    var drift: FrameDrift?
 }
 
-struct FrameOrbit {
-    /// Centre (le soleil) et rayon de l'orbite.
+/// Arc de cercle parcouru (sens horaire, à l'écran) pendant la minute qui sépare deux images.
+struct FrameDrift {
+    /// Centre et rayon de l'arc.
     let cx, cy, radius: Double
-    /// Angle de la planète sur l'orbite au moment de l'image (radians, à l'écran).
+    /// Angle de départ (radians, à l'écran), au moment de l'image.
     let angle: Double
-    /// Durée d'un tour, en secondes.
-    let period: Double
-    /// Sens de rotation à l'écran (celui dans lequel la planète tournait autour du soleil).
-    let clockwise: Bool
+
+    /// Durée d'un tour complet : l'arc d'une minute en fait 1/30 (12°), presque une droite.
+    static let period = 1800.0
+
+    /// Arc qui va de `from` à `to` en `seconds` secondes (nil si le corps ne bouge presque pas).
+    init?(from: Vec2, to: Vec2, seconds: Double) {
+        let d = to - from
+        let length = d.length
+        guard length > 0.5, seconds > 0 else { return nil }
+        let sweep = 2 * Double.pi * seconds / Self.period
+        let r = length / (2 * sin(sweep / 2))
+        let h = (max(0, r * r - length * length / 4)).squareRoot()
+        let mid = (from + to) * 0.5
+        let normal = Vec2(x: -d.y / length, y: d.x / length)
+        // Des deux centres possibles, celui autour duquel on tourne dans le sens horaire
+        // (produit vectoriel positif quand l'axe y va vers le bas).
+        var center = mid + normal * h
+        let a = from - center, b = to - center
+        if a.x * b.y - a.y * b.x < 0 { center = mid - normal * h }
+        cx = center.x
+        cy = center.y
+        radius = r
+        angle = atan2(from.y - center.y, from.x - center.x)
+    }
 }
 
 struct FrameHole: Identifiable {
@@ -54,6 +75,7 @@ struct FrameHole: Identifiable {
 struct FrameShip {
     let x, y, width: Double
     let tilt, scale, opacity: Double
+    var drift: FrameDrift?
 }
 
 struct SpaceFrame {
@@ -65,8 +87,10 @@ struct SpaceFrame {
 // MARK: - Enregistrement
 
 enum ContemplationRecorder {
-    /// Secondes de simulation entre deux images (durée du glissement des planètes).
-    static let secondsPerFrame = 2.0
+    /// Secondes de simulation entre deux images.
+    static let secondsPerFrame = 4.0
+    /// Durée du glissement des planètes au changement d'image, sans rotation continue (Mac).
+    static let glideDuration = 2.0
 
     /// Réglages propres au widget (ses UserDefaults sont séparés de ceux de l'app) :
     /// contemplation, moins de planètes et plus grosses pour la petite taille du widget.
@@ -80,11 +104,14 @@ enum ContemplationRecorder {
         store.set(5.0, forKey: PrefKey.minSize)
         store.set(16.0, forKey: PrefKey.maxSize)
         store.set(120.0, forKey: PrefKey.criticalSize)
-        store.set(20.0, forKey: PrefKey.blackHoleInterval)
+        // Peu de trous noirs : ils avaleraient vite les quelques planètes d'un si petit espace.
+        store.set(60.0, forKey: PrefKey.blackHoleInterval)
     }
 
     /// Fait tourner la contemplation dans une zone de la taille du widget et renvoie `count` images.
-    static func record(size: CGSize, count: Int, warmup: Double = 4) -> [SpaceFrame] {
+    /// `interval` : secondes réelles entre deux images affichées (pour le trajet des planètes).
+    static func record(size: CGSize, count: Int, interval: TimeInterval = 60,
+                       warmup: Double = 1) -> [SpaceFrame] {
         guard size.width > 1, size.height > 1, count > 0 else { return [] }
         configure()
         let simulation = Simulation()
@@ -116,7 +143,28 @@ enum ContemplationRecorder {
             }
             frames.append(capture(simulation, generations: generations))
         }
+        attachDrifts(&frames, seconds: interval)
         return frames
+    }
+
+    /// Chaque planète (et le vaisseau) file vers la place qu'elle aura à l'image suivante.
+    private static func attachDrifts(_ frames: inout [SpaceFrame], seconds: Double) {
+        guard frames.count > 1 else { return }
+        for i in 0..<(frames.count - 1) {
+            let next = Dictionary(frames[i + 1].planets.map { ($0.id, $0) }, uniquingKeysWith: { a, _ in a })
+            for j in frames[i].planets.indices {
+                let planet = frames[i].planets[j]
+                guard let target = next[planet.id] else { continue }
+                frames[i].planets[j].drift = FrameDrift(from: Vec2(x: planet.x, y: planet.y),
+                                                        to: Vec2(x: target.x, y: target.y),
+                                                        seconds: seconds)
+            }
+            if let ship = frames[i].ship, let target = frames[i + 1].ship {
+                frames[i].ship?.drift = FrameDrift(from: Vec2(x: ship.x, y: ship.y),
+                                                   to: Vec2(x: target.x, y: target.y),
+                                                   seconds: seconds)
+            }
+        }
     }
 
     private static func capture(_ simulation: Simulation, generations: [Int: Int]) -> SpaceFrame {
@@ -135,8 +183,6 @@ enum ContemplationRecorder {
                 sunness: SpaceView.sunness(size: planet.size, critical: settings.criticalSize)
             )
         }
-
-        frame.planets = attachOrbits(frame.planets, planets: simulation.planets)
 
         frame.holes = simulation.blackHoles.map { hole in
             let scale = hole.scale(at: time)
@@ -160,36 +206,6 @@ enum ContemplationRecorder {
         return frame
     }
 
-    /// Les petites planètes proches d'un soleil deviennent ses satellites : sur iPhone et iPad,
-    /// elles tournent autour de lui en continu, plus lentement quand elles sont loin (Kepler).
-    private static func attachOrbits(_ frames: [FramePlanet], planets: [Planet]) -> [FramePlanet] {
-        let suns = zip(frames, planets).filter { $0.0.sunness > 0.2 }.map(\.1)
-        guard !suns.isEmpty else { return frames }
-        return zip(frames, planets).map { frame, planet in
-            guard frame.sunness == 0 else { return frame }
-            var best: (sun: Planet, distance: Double)?
-            for sun in suns where planet.size < sun.size * 0.4 {
-                let d = (planet.position - sun.position).length
-                if d < sun.radius * 7, d > sun.radius * 1.2, d < (best?.distance ?? .infinity) {
-                    best = (sun, d)
-                }
-            }
-            guard let best else { return frame }
-            let sun = best.sun, d = best.distance
-            let rel = planet.position - sun.position
-            let relVelocity = planet.velocity - sun.velocity
-            // À l'écran (y vers le bas), un produit vectoriel positif tourne dans le sens horaire.
-            let cross = rel.x * relVelocity.y - rel.y * relVelocity.x
-            var result = frame
-            result.orbit = FrameOrbit(
-                cx: sun.position.x, cy: sun.position.y, radius: d,
-                angle: atan2(rel.y, rel.x),
-                period: min(30, max(4, 6 * pow(d / (sun.radius * 3), 1.5))),
-                clockwise: cross >= 0
-            )
-            return result
-        }
-    }
 }
 
 // MARK: - Rotation continue
@@ -197,36 +213,46 @@ enum ContemplationRecorder {
 enum ContinuousRotation {
     /// Vrai si la rotation continue est disponible (iPhone, iPad).
     static var isAvailable: Bool {
-        #if canImport(ClockHandRotationKit)
+        #if os(iOS)
         true
         #else
         false
         #endif
     }
 
-    /// Angle (radians, sens horaire) de la rotation continue à l'instant `date`, en supposant
-    /// qu'elle part de 0 à minuit, comme les aiguilles de l'horloge. Une erreur ici ne décale
-    /// que le point de départ sur l'orbite.
+    /// Angle (radians, sens horaire) des aiguilles à l'instant `date` pour une rotation d'un tour
+    /// en `period` secondes. `period` doit diviser 3 600 (voir l'en-tête du fichier).
     static func angle(at date: Date, period: Double) -> Double {
         guard isAvailable, period > 0 else { return 0 }
-        let midnight = Calendar.current.startOfDay(for: date)
-        let t = date.timeIntervalSince(midnight)
-        return 2 * .pi * (t.truncatingRemainder(dividingBy: period) / period)
+        let t = date.timeIntervalSince1970.truncatingRemainder(dividingBy: period)
+        return 2 * .pi * t / period
     }
 }
 
 extension View {
-    /// Fait tourner la vue en continu (un tour en `period` secondes) sur iPhone et iPad ;
-    /// ailleurs, elle reste tournée de `fallback` radians.
+    /// Fait tourner la vue en continu (un tour en `period` secondes, diviseur de 3 600) sur
+    /// iPhone et iPad ; ailleurs, elle reste tournée de `fallback` radians.
     @ViewBuilder
     func spinning(period: Double, clockwise: Bool = true, fallback: Double = 0) -> some View {
-        #if canImport(ClockHandRotationKit)
+        #if os(iOS)
         self
             .clockHandRotationEffect(period: .custom(period))
             .scaleEffect(x: clockwise ? 1 : -1, y: 1)
         #else
         self.rotationEffect(.radians(fallback))
         #endif
+    }
+
+    /// Fait filer la vue le long de `drift` pendant la minute qui suit `date` (iPhone, iPad).
+    /// La vue est décalée dans un cadre minuscule placé au centre de l'arc, et c'est ce cadre
+    /// qui tourne.
+    func drifting(_ drift: FrameDrift, date: Date) -> some View {
+        let phi = drift.angle - ContinuousRotation.angle(at: date, period: FrameDrift.period)
+        return self
+            .offset(x: drift.radius * cos(phi), y: drift.radius * sin(phi))
+            .frame(width: 1, height: 1)
+            .spinning(period: FrameDrift.period)
+            .position(x: drift.cx, y: drift.cy)
     }
 }
 
@@ -238,15 +264,15 @@ struct LiveSpaceView: View {
     let frame: SpaceFrame
     /// Numéro de l'image, pour déclencher le glissement.
     let index: Int
-    /// Date d'affichage de l'image (point de départ des orbites).
+    /// Date d'affichage de l'image (départ du trajet des planètes).
     let date: Date
 
     var body: some View {
         ZStack(alignment: .topLeading) {
             ForEach(frame.planets) { planet in
-                if let orbit = planet.orbit {
-                    OrbitingPlanet(planet: planet, orbit: orbit, date: date)
-                        .position(x: orbit.cx, y: orbit.cy)
+                if ContinuousRotation.isAvailable, let drift = planet.drift {
+                    PlanetDot(planet: planet)
+                        .drifting(drift, date: date)
                 } else {
                     PlanetDot(planet: planet)
                         .position(x: planet.x, y: planet.y)
@@ -257,50 +283,24 @@ struct LiveSpaceView: View {
                     .position(x: hole.x, y: hole.y)
             }
             if let ship = frame.ship {
-                Image("WidgetShip")
+                let image = Image("WidgetShip")
                     .resizable()
                     .scaledToFit()
                     .frame(width: ship.width)
                     .rotationEffect(.radians(ship.tilt))
                     .scaleEffect(ship.scale)
                     .opacity(ship.opacity)
-                    .position(x: ship.x, y: ship.y)
+                if ContinuousRotation.isAvailable, let drift = ship.drift {
+                    image.drifting(drift, date: date)
+                } else {
+                    image.position(x: ship.x, y: ship.y)
+                }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
-        .animation(.linear(duration: ContemplationRecorder.secondsPerFrame), value: index)
-    }
-}
-
-/// Planète qui tourne autour de son soleil : elle est décalée dans un cadre centré sur le
-/// soleil, et c'est ce cadre qui tourne.
-private struct OrbitingPlanet: View {
-    let planet: FramePlanet
-    let orbit: FrameOrbit
-    let date: Date
-
-    var body: some View {
-        let spin = ContinuousRotation.angle(at: date, period: orbit.period)
-        // Angle dans le cadre pour que la planète soit à sa place à l'instant de l'image :
-        // à l'écran, angle = φ + spin (sens horaire), ou π − (φ + spin) une fois le cadre retourné.
-        let phi = orbit.clockwise ? orbit.angle - spin : .pi - orbit.angle - spin
-        let side = 2 * (orbit.radius + planet.radius * 2.5)
-        PlanetDot(planet: planet)
-            .offset(x: orbit.radius * cos(phi), y: orbit.radius * sin(phi))
-            .frame(width: side, height: side)
-            .spinning(period: orbit.period, clockwise: orbit.clockwise,
-                      fallback: 0)
-            .modifier(MirrorIfNeeded(active: !ContinuousRotation.isAvailable && !orbit.clockwise))
-    }
-}
-
-/// Sans rotation continue, le cadre d'une orbite antihoraire n'est pas retourné par
-/// `spinning` : on le retourne ici pour garder la même formule d'angle.
-private struct MirrorIfNeeded: ViewModifier {
-    let active: Bool
-
-    func body(content: Content) -> some View {
-        content.scaleEffect(x: active ? -1 : 1, y: 1)
+        // Sans rotation continue (Mac), les planètes glissent au changement d'image.
+        .animation(ContinuousRotation.isAvailable ? nil : .linear(duration: ContemplationRecorder.glideDuration),
+                   value: index)
     }
 }
 
@@ -360,7 +360,7 @@ private struct PlanetDot: View {
                     .fill(AngularGradient(colors: [.white, .orange, .yellow, .red, .white], center: .center))
                     .frame(width: 1.8 * r, height: 1.8 * r)
                     .opacity(planet.sunness * 0.2)
-                    .spinning(period: 7, clockwise: false)
+                    .spinning(period: 8, clockwise: false)
             }
         }
     }
