@@ -119,6 +119,11 @@ struct PreferencesView: View {
                     Button("Rétablir les valeurs par défaut", role: .destructive) {
                         SimulationSettings.resetToDefaults()
                     }
+                } footer: {
+                    // Version de l'app, tout en bas des préférences.
+                    Text(Self.versionText)
+                        .frame(maxWidth: .infinity, alignment: .center)
+                        .padding(.top, 12)
                 }
             }
             .formStyle(.grouped)
@@ -140,6 +145,14 @@ struct PreferencesView: View {
         #if os(macOS)
         .frame(minWidth: 440, idealWidth: 480, minHeight: 520, idealHeight: 640)
         #endif
+    }
+
+    /// « Planets 1.0 (16) » : version et numéro de build lus dans l'Info.plist.
+    static var versionText: String {
+        let info = Bundle.main.infoDictionary
+        let version = info?["CFBundleShortVersionString"] as? String ?? "?"
+        let build = info?["CFBundleVersion"] as? String ?? "?"
+        return "Planets \(version) (\(build))"
     }
 
     private var planetCountBinding: Binding<Double> {
