@@ -91,17 +91,14 @@ en haut à droite, à côté du bouton ⚙︎ (masquable dans les préférences)
 L'extension `PlanetsWidget` ajoute un widget **Planets** disponible dans toutes les tailles
 (la mise en page s'adapte à chacune) :
 
-- **Petit (2×2)** : l'animation de contemplation (la vraie simulation de l'app : gravité, fusions,
-  soleils, trous noirs, vaisseau). Un widget ne peut pas recalculer sa vue en continu : il calcule une image
-  toutes les 6 secondes de simulation et en affiche une par minute. Sur iPhone et iPad, entre deux images,
-  chaque planète file vers sa place suivante et les trous noirs et les soleils tournent, grâce à la rotation
-  continue des aiguilles d'horloge de WidgetKit (`PlanetsWidget/ClockHand.swift`, repris de
+- **Écran d'accueil et bureau, toutes tailles** (petit 2×2, moyen 4×2, grand 4×4, très grand 8×4 sur iPad et Mac) :
+  l'animation de contemplation seule, sans texte (la vraie simulation de l'app : gravité, fusions, soleils,
+  trous noirs, vaisseau). Un widget ne peut pas recalculer sa vue en continu : il calcule une image toutes les
+  6 secondes de simulation et en affiche une toutes les 30 secondes. Sur iPhone et iPad, entre deux images,
+  chaque planète file vers sa place suivante, et les trous noirs, les soleils et une petite galaxie tournent,
+  grâce à la rotation continue des aiguilles d'horloge de WidgetKit (`PlanetsWidget/ClockHand.swift`, repris de
   [ClockHandKit](https://github.com/giljihun/ClockHandKit), licence MIT ; API non documentée, qui peut cesser
   de fonctionner avec une mise à jour d'iOS). Sur Mac, les planètes glissent 2 secondes à chaque nouvelle image.
-- **Moyen (4×2)** : la même animation, avec le meilleur temps du mode jeu « Deviens un soleil »,
-  le mode en cours (jeu ou contemplation) et le nombre de planètes des préférences.
-- **Grand (4×4)** : l'animation en grand, les statistiques sur une ligne en dessous.
-- **Très grand (8×4, iPad et Mac)** : comme le moyen, en grands caractères.
 - **Écran verrouillé (iPhone, iPad)** : rond (un petit système solaire), rectangulaire (record et mode)
   et une ligne (« Soleil en 42 s »).
 

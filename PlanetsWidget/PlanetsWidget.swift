@@ -41,9 +41,9 @@ struct PlanetsEntry: TimelineEntry {
 }
 
 struct PlanetsProvider: TimelineProvider {
-    /// Une nouvelle image de la contemplation chaque minute, pendant une heure.
-    static let frameCount = 60
-    static let frameInterval: TimeInterval = 60
+    /// Une nouvelle image de la contemplation toutes les 30 secondes, pendant 45 minutes.
+    static let frameCount = 90
+    static let frameInterval: TimeInterval = 30
 
     func placeholder(in context: Context) -> PlanetsEntry {
         PlanetsEntry(date: .now, stats: .placeholder)
@@ -68,7 +68,8 @@ struct PlanetsProvider: TimelineProvider {
             completion(Timeline(entries: entries, policy: .atEnd))
             return
         }
-        let frames = ContemplationRecorder.record(size: context.displaySize, count: Self.frameCount)
+        let frames = ContemplationRecorder.record(size: context.displaySize, count: Self.frameCount,
+                                                  interval: Self.frameInterval)
         let entries = frames.enumerated().map { i, frame in
             PlanetsEntry(date: now.addingTimeInterval(Double(i) * Self.frameInterval),
                          stats: stats, frame: frame, index: i)
@@ -128,32 +129,6 @@ struct PlanetsWidgetView: View {
 
     var body: some View {
         switch family {
-        case .systemMedium:
-            // 4×2 : la contemplation sur tout le widget, les statistiques à droite.
-            space.overlay(alignment: .trailing) {
-                StatsPanel(stats: entry.stats)
-                    .padding(.vertical, 14)
-                    .padding(.horizontal, 16)
-                    .frame(maxWidth: 170, maxHeight: .infinity, alignment: .leading)
-                    .background(StatsShade(edge: .trailing))
-            }
-        case .systemLarge:
-            // 4×4 : la contemplation en grand, les statistiques en bas.
-            space.overlay(alignment: .bottom) {
-                StatsRow(stats: entry.stats)
-                    .padding(.horizontal, 16)
-                    .padding(.vertical, 14)
-                    .background(StatsShade(edge: .bottom))
-            }
-        case .systemExtraLarge:
-            // 8×4 (iPad, Mac) : statistiques en grands caractères à droite.
-            space.overlay(alignment: .trailing) {
-                StatsPanel(stats: entry.stats, large: true)
-                    .padding(.vertical, 24)
-                    .padding(.horizontal, 28)
-                    .frame(maxWidth: 320, maxHeight: .infinity, alignment: .leading)
-                    .background(StatsShade(edge: .trailing))
-            }
         #if os(iOS)
         case .accessoryCircular:
             ZStack {
@@ -183,14 +158,8 @@ struct PlanetsWidgetView: View {
                   systemImage: "sun.max.fill")
         #endif
         default:
-            // 2×2 : la contemplation seule.
-            space.overlay(alignment: .bottomLeading) {
-                Text("Planets")
-                    .font(.caption.weight(.semibold))
-                    .foregroundStyle(.white.opacity(0.85))
-                    .shadow(color: .black, radius: 3)
-                    .padding(12)
-            }
+            // Écran d'accueil et bureau, toutes tailles : la contemplation seule, sans texte.
+            space
         }
     }
 }
