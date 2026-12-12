@@ -2,9 +2,10 @@
 //  PlanetsWidget.swift
 //  PlanetsWidget
 //
-//  Le widget Planets : un petit système solaire dont les planètes avancent sur leurs
-//  orbites au fil de la journée. Le format moyen (4×2) ajoute le meilleur temps du mode
-//  jeu « Deviens un soleil », le mode en cours et le nombre de planètes.
+//  Le widget Planets : l'animation de contemplation de l'app (voir LiveSpace.swift), dans
+//  toutes les tailles. Les formats moyen, grand et très grand ajoutent le meilleur temps du
+//  mode jeu « Deviens un soleil », le mode en cours et le nombre de planètes. Sur l'écran
+//  verrouillé, un petit système solaire.
 //
 
 import SwiftUI
@@ -12,10 +13,8 @@ import WidgetKit
 
 // MARK: - Données
 
-/// Valeurs partagées par l'app (voir WidgetBridge.swift dans la cible Planets).
+/// Valeurs transmises par l'app (voir WidgetBridge.swift, partagé avec l'app).
 struct PlanetsStats {
-    static let appGroup = "group.com.labourel.Planets"
-
     var bestTime: Double?
     var gameMode: Bool
     var planetCount: Int
@@ -23,12 +22,12 @@ struct PlanetsStats {
     static let placeholder = PlanetsStats(bestTime: 42, gameMode: false, planetCount: 80)
 
     static func load() -> PlanetsStats {
-        let store = UserDefaults(suiteName: appGroup)
-        let best = store?.double(forKey: "widget.bestSunTime") ?? 0
+        let store = UserDefaults(suiteName: WidgetBridge.appGroup)
+        let best = store?.double(forKey: WidgetBridge.Key.bestTime) ?? 0
         return PlanetsStats(
             bestTime: best > 0 ? best : nil,
-            gameMode: store?.object(forKey: "widget.gameMode") as? Bool ?? false,
-            planetCount: store?.object(forKey: "widget.planetCount") as? Int ?? 80
+            gameMode: store?.object(forKey: WidgetBridge.Key.gameMode) as? Bool ?? false,
+            planetCount: store?.object(forKey: WidgetBridge.Key.planetCount) as? Int ?? 80
         )
     }
 }
@@ -36,25 +35,53 @@ struct PlanetsStats {
 struct PlanetsEntry: TimelineEntry {
     let date: Date
     let stats: PlanetsStats
+    /// Image de la contemplation (formats de l'écran d'accueil et du bureau).
+    var frame: SpaceFrame?
+    var index = 0
 }
 
 struct PlanetsProvider: TimelineProvider {
+    /// Une nouvelle image de la contemplation chaque minute, pendant une heure.
+    static let frameCount = 60
+    static let frameInterval: TimeInterval = 60
+
     func placeholder(in context: Context) -> PlanetsEntry {
         PlanetsEntry(date: .now, stats: .placeholder)
     }
 
     func getSnapshot(in context: Context, completion: @escaping (PlanetsEntry) -> Void) {
-        completion(PlanetsEntry(date: .now, stats: context.isPreview ? .placeholder : .load()))
+        let stats: PlanetsStats = context.isPreview ? .placeholder : .load()
+        let frame = Self.isAccessory(context.family)
+            ? nil
+            : ContemplationRecorder.record(size: context.displaySize, count: 1).first
+        completion(PlanetsEntry(date: .now, stats: stats, frame: frame))
     }
 
-    /// Une image toutes les 15 minutes pendant 3 heures : les planètes avancent sur leurs orbites.
     func getTimeline(in context: Context, completion: @escaping (Timeline<PlanetsEntry>) -> Void) {
         let stats = PlanetsStats.load()
         let now = Date.now
-        let entries = (0..<12).map { i in
-            PlanetsEntry(date: now.addingTimeInterval(Double(i) * 15 * 60), stats: stats)
+        if Self.isAccessory(context.family) {
+            // Écran verrouillé : le petit système solaire, qui avance tous les quarts d'heure.
+            let entries = (0..<12).map { i in
+                PlanetsEntry(date: now.addingTimeInterval(Double(i) * 15 * 60), stats: stats)
+            }
+            completion(Timeline(entries: entries, policy: .atEnd))
+            return
+        }
+        let frames = ContemplationRecorder.record(size: context.displaySize, count: Self.frameCount)
+        let entries = frames.enumerated().map { i, frame in
+            PlanetsEntry(date: now.addingTimeInterval(Double(i) * Self.frameInterval),
+                         stats: stats, frame: frame, index: i)
         }
         completion(Timeline(entries: entries, policy: .atEnd))
+    }
+
+    private static func isAccessory(_ family: WidgetFamily) -> Bool {
+        #if os(iOS)
+        [.accessoryCircular, .accessoryRectangular, .accessoryInline].contains(family)
+        #else
+        false
+        #endif
     }
 }
 
@@ -90,36 +117,42 @@ struct PlanetsWidgetView: View {
     @Environment(\.widgetFamily) private var family
     let entry: PlanetsEntry
 
+    /// La contemplation (ou, en attendant la première image, le petit système solaire).
+    @ViewBuilder private var space: some View {
+        if let frame = entry.frame {
+            LiveSpaceView(frame: frame, index: entry.index)
+        } else {
+            OrbitScene(date: entry.date)
+        }
+    }
+
     var body: some View {
         switch family {
         case .systemMedium:
-            // 4×2 : le système solaire à gauche, les statistiques à droite.
-            HStack(spacing: 0) {
-                OrbitScene(date: entry.date)
-                    .aspectRatio(1, contentMode: .fit)
+            // 4×2 : la contemplation sur tout le widget, les statistiques à droite.
+            space.overlay(alignment: .trailing) {
                 StatsPanel(stats: entry.stats)
                     .padding(.vertical, 14)
-                    .padding(.trailing, 16)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 16)
+                    .frame(maxWidth: 170, maxHeight: .infinity, alignment: .leading)
+                    .background(StatsShade(edge: .trailing))
             }
         case .systemLarge:
-            // 4×4 : le système solaire en grand, les statistiques en bas.
-            VStack(spacing: 0) {
-                OrbitScene(date: entry.date)
-                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            // 4×4 : la contemplation en grand, les statistiques en bas.
+            space.overlay(alignment: .bottom) {
                 StatsRow(stats: entry.stats)
                     .padding(.horizontal, 16)
-                    .padding(.bottom, 14)
+                    .padding(.vertical, 14)
+                    .background(StatsShade(edge: .bottom))
             }
         case .systemExtraLarge:
-            // 8×4 (iPad, Mac) : grand système solaire et statistiques en grands caractères.
-            HStack(spacing: 0) {
-                OrbitScene(date: entry.date)
-                    .aspectRatio(1, contentMode: .fit)
+            // 8×4 (iPad, Mac) : statistiques en grands caractères à droite.
+            space.overlay(alignment: .trailing) {
                 StatsPanel(stats: entry.stats, large: true)
                     .padding(.vertical, 24)
-                    .padding(.trailing, 28)
-                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 28)
+                    .frame(maxWidth: 320, maxHeight: .infinity, alignment: .leading)
+                    .background(StatsShade(edge: .trailing))
             }
         #if os(iOS)
         case .accessoryCircular:
@@ -150,15 +183,28 @@ struct PlanetsWidgetView: View {
                   systemImage: "sun.max.fill")
         #endif
         default:
-            // 2×2 : le système solaire seul.
-            OrbitScene(date: entry.date)
-                .overlay(alignment: .bottomLeading) {
-                    Text("Planets")
-                        .font(.caption.weight(.semibold))
-                        .foregroundStyle(.white.opacity(0.85))
-                        .padding(12)
-                }
+            // 2×2 : la contemplation seule.
+            space.overlay(alignment: .bottomLeading) {
+                Text("Planets")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white.opacity(0.85))
+                    .shadow(color: .black, radius: 3)
+                    .padding(12)
+            }
         }
+    }
+}
+
+/// Voile sombre sous les statistiques, pour qu'elles restent lisibles sur les planètes.
+struct StatsShade: View {
+    let edge: Edge
+
+    var body: some View {
+        LinearGradient(
+            colors: [.black.opacity(0), .black.opacity(0.65)],
+            startPoint: edge == .bottom ? .top : .leading,
+            endPoint: edge == .bottom ? .bottom : .trailing
+        )
     }
 }
 
@@ -246,7 +292,7 @@ struct StatsPanel: View {
 
 // MARK: - Décor
 
-/// Fond étoilé (les mêmes étoiles à chaque affichage).
+/// Fond étoilé : l'image de fond de l'app, sur un dégradé et des étoiles dessinées.
 struct SpaceBackground: View {
     var body: some View {
         ZStack {
@@ -264,6 +310,9 @@ struct SpaceBackground: View {
                     context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.25 + 0.6 * rng.next())))
                 }
             }
+            Image("Space")
+                .resizable()
+                .scaledToFill()
         }
     }
 }

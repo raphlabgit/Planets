@@ -91,17 +91,21 @@ en haut à droite, à côté du bouton ⚙︎ (masquable dans les préférences)
 L'extension `PlanetsWidget` ajoute un widget **Planets** disponible dans toutes les tailles
 (la mise en page s'adapte à chacune) :
 
-- **Petit (2×2)** : un petit système solaire, un soleil et quatre planètes sur leurs orbites.
-  Les planètes avancent un peu toutes les 15 minutes.
-- **Moyen (4×2)** : le même système solaire, avec le meilleur temps du mode jeu « Deviens un soleil »,
+- **Petit (2×2)** : l'animation de contemplation (la vraie simulation de l'app : gravité, fusions,
+  soleils, trous noirs, vaisseau). Un widget ne peut pas s'animer en continu : il calcule une image
+  toutes les 2 secondes de simulation, en affiche une nouvelle chaque minute, et les planètes glissent
+  pendant 2 secondes vers leur nouvelle position.
+- **Moyen (4×2)** : la même animation, avec le meilleur temps du mode jeu « Deviens un soleil »,
   le mode en cours (jeu ou contemplation) et le nombre de planètes des préférences.
-- **Grand (4×4)** : le système solaire en grand, les statistiques sur une ligne en dessous.
+- **Grand (4×4)** : l'animation en grand, les statistiques sur une ligne en dessous.
 - **Très grand (8×4, iPad et Mac)** : comme le moyen, en grands caractères.
-- **Écran verrouillé (iPhone, iPad)** : rond (le système solaire), rectangulaire (record et mode)
+- **Écran verrouillé (iPhone, iPad)** : rond (un petit système solaire), rectangulaire (record et mode)
   et une ligne (« Soleil en 42 s »).
 
 L'app transmet ces valeurs au widget par le groupe d'apps `group.com.labourel.Planets`
-(`WidgetBridge.swift`, entitlements dans `Entitlements/`).
+(`WidgetBridge.swift`, entitlements dans `Entitlements/`). L'extension reprend les fichiers de la
+simulation de l'app (`Simulation.swift`, `Bodies.swift`, `Vec2.swift`, `SimulationSettings.swift`, `SpaceView.swift`)
+et son catalogue d'images.
 
 ## Organisation du code
 

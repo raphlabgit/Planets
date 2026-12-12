@@ -47,11 +47,27 @@
 			);
 			target = C0FFEE000000000000000018 /* PlanetsWidget */;
 		};
+		C0FFEE00000000000000001F /* Exceptions for "Planets" folder in "PlanetsWidget" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				ContentView.swift,
+				GameSounds.swift,
+				PlanetsApp.swift,
+				PreferencesView.swift,
+				Sounds/blaster.m4a,
+				Sounds/lose.m4a,
+				Sounds/win.m4a,
+			);
+			target = C0FFEE000000000000000018 /* PlanetsWidget */;
+		};
 /* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		C0FFEE000000000000000002 /* Planets */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				C0FFEE00000000000000001F /* Exceptions for "Planets" folder in "PlanetsWidget" target */,
+			);
 			path = Planets;
 			sourceTree = "<group>";
 		};
@@ -141,6 +157,7 @@
 			dependencies = (
 			);
 			fileSystemSynchronizedGroups = (
+				C0FFEE000000000000000002 /* Planets */,
 				C0FFEE000000000000000012 /* PlanetsWidget */,
 			);
 			name = PlanetsWidget;
@@ -290,7 +307,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Entitlements/Planets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -330,7 +347,7 @@
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
 				CODE_SIGN_ENTITLEMENTS = Entitlements/Planets.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -368,7 +385,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Entitlements/PlanetsWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
@@ -408,7 +425,7 @@
 			buildSettings = {
 				CODE_SIGN_ENTITLEMENTS = Entitlements/PlanetsWidget.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 11;
+				CURRENT_PROJECT_VERSION = 12;
 				DEVELOPMENT_TEAM = HG35Y9TBD9;
 				ENABLE_APP_SANDBOX = YES;
 				ENABLE_HARDENED_RUNTIME = YES;
