@@ -5,7 +5,7 @@
 //  L'animation de contemplation dans le widget. Un widget ne peut pas recalculer sa vue en
 //  continu : le système n'affiche que des images successives (les entrées de la chronologie).
 //  On fait donc tourner la vraie simulation de l'app (Simulation.swift, partagé avec l'app) et on
-//  en garde une image toutes les 6 secondes de simulation ; le widget en affiche une par minute.
+//  en garde une image toutes les 12 secondes de simulation ; le widget en affiche une par minute.
 //
 //  Sur iPhone et iPad, entre deux images, tout reste en mouvement grâce à la rotation continue
 //  des aiguilles d'horloge de WidgetKit (ClockHand.swift) : chaque planète file pendant la minute
@@ -88,7 +88,7 @@ struct SpaceFrame {
 
 enum ContemplationRecorder {
     /// Secondes de simulation entre deux images.
-    static let secondsPerFrame = 6.0
+    static let secondsPerFrame = 12.0
     /// Durée du glissement des planètes au changement d'image, sans rotation continue (Mac).
     static let glideDuration = 2.0
 
@@ -118,6 +118,14 @@ enum ContemplationRecorder {
         var date = Date(timeIntervalSinceReferenceDate: 0)
         simulation.update(date: date, size: size)   // création des planètes
 
+        // Une planète qui traverse un bord réapparaît de l'autre côté : elle change alors
+        // d'identifiant, pour réapparaître au lieu de filer à travers tout le widget. On le détecte
+        // à chaque pas de 0,05 s (un saut de plus d'un demi-widget en un pas ne peut être qu'une
+        // traversée de bord).
+        var generations: [Int: Int] = [:]
+        var last: [Int: Vec2] = [:]
+        let halfWidth = Double(size.width) / 2, halfHeight = Double(size.height) / 2
+
         func advance(_ seconds: Double) {
             var left = seconds
             while left > 1e-6 {
@@ -125,31 +133,22 @@ enum ContemplationRecorder {
                 date = date.addingTimeInterval(h)
                 simulation.update(date: date, size: size)
                 left -= h
+                for planet in simulation.planets {
+                    if let previous = last[planet.id] {
+                        let d = planet.position - previous
+                        if abs(d.x) > halfWidth || abs(d.y) > halfHeight {
+                            generations[planet.id, default: 0] += 1
+                        }
+                    }
+                    last[planet.id] = planet.position
+                }
             }
         }
 
         advance(warmup)
-        var generations: [Int: Int] = [:]
-        var last: [Int: (position: Vec2, velocity: Vec2)] = [:]
-        let tolerance = max(30, Double(min(size.width, size.height)) / 4)
         var frames: [SpaceFrame] = []
         for index in 0..<count {
             if index > 0 { advance(secondsPerFrame) }
-            let reference = simulation.settings.maxSize
-            for planet in simulation.planets {
-                let velocity = planet.velocity * planet.mobility(reference: reference)
-                // Une planète qui a traversé un bord est loin de l'endroit où sa vitesse l'aurait
-                // menée : elle change d'identifiant et réapparaît au lieu de filer à travers tout
-                // le widget. (Comparer à la seule distance parcourue ne suffit pas : en 6 s de
-                // simulation, une planète rapide traverse un tiers du widget.)
-                if let previous = last[planet.id] {
-                    let expected = previous.position + (previous.velocity + velocity) * (0.5 * secondsPerFrame)
-                    if (planet.position - expected).length > tolerance {
-                        generations[planet.id, default: 0] += 1
-                    }
-                }
-                last[planet.id] = (planet.position, velocity)
-            }
             frames.append(capture(simulation, generations: generations))
         }
         attachDrifts(&frames, seconds: interval)
