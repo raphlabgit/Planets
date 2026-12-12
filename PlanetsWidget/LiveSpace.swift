@@ -257,7 +257,7 @@ struct LiveSpaceView: View {
                     .position(x: hole.x, y: hole.y)
             }
             if let ship = frame.ship {
-                Image("Ship")
+                Image("WidgetShip")
                     .resizable()
                     .scaledToFit()
                     .frame(width: ship.width)
@@ -382,7 +382,7 @@ private struct BlackHoleView: View {
                 ))
                 .frame(width: 2 * hole.horizon, height: 2 * hole.horizon)
             // Le trou noir tourne sans arrêt (sens antihoraire, comme dans l'app).
-            Image("BlackHole")
+            Image("WidgetBlackHole")
                 .resizable()
                 .frame(width: hole.diameter, height: hole.diameter)
                 .spinning(period: 4, clockwise: false, fallback: hole.rotation)

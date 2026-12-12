@@ -310,7 +310,7 @@ struct SpaceBackground: View {
                     context.fill(Path(ellipseIn: rect), with: .color(.white.opacity(0.25 + 0.6 * rng.next())))
                 }
             }
-            Image("Space")
+            Image("WidgetSpace")
                 .resizable()
                 .scaledToFill()
         }
