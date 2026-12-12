@@ -63,6 +63,17 @@ struct PlanetsProvider: TimelineProvider {
 struct PlanetsWidget: Widget {
     let kind = "PlanetsWidget"
 
+    /// Toutes les tailles proposées par le système : la mise en page s'adapte à chacune.
+    /// Écran verrouillé (accessoires) : iPhone et iPad seulement.
+    private static var families: [WidgetFamily] {
+        #if os(iOS)
+        [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge,
+         .accessoryCircular, .accessoryRectangular, .accessoryInline]
+        #else
+        [.systemSmall, .systemMedium, .systemLarge, .systemExtraLarge]
+        #endif
+    }
+
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: kind, provider: PlanetsProvider()) { entry in
             PlanetsWidgetView(entry: entry)
@@ -70,7 +81,7 @@ struct PlanetsWidget: Widget {
         }
         .configurationDisplayName("Planets")
         .description("Un petit système solaire en orbite, et votre meilleur temps pour devenir un soleil.")
-        .supportedFamilies([.systemSmall, .systemMedium])
+        .supportedFamilies(Self.families)
         .contentMarginsDisabled()
     }
 }
@@ -82,6 +93,7 @@ struct PlanetsWidgetView: View {
     var body: some View {
         switch family {
         case .systemMedium:
+            // 4×2 : le système solaire à gauche, les statistiques à droite.
             HStack(spacing: 0) {
                 OrbitScene(date: entry.date)
                     .aspectRatio(1, contentMode: .fit)
@@ -90,7 +102,55 @@ struct PlanetsWidgetView: View {
                     .padding(.trailing, 16)
                     .frame(maxWidth: .infinity, alignment: .leading)
             }
+        case .systemLarge:
+            // 4×4 : le système solaire en grand, les statistiques en bas.
+            VStack(spacing: 0) {
+                OrbitScene(date: entry.date)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                StatsRow(stats: entry.stats)
+                    .padding(.horizontal, 16)
+                    .padding(.bottom, 14)
+            }
+        case .systemExtraLarge:
+            // 8×4 (iPad, Mac) : grand système solaire et statistiques en grands caractères.
+            HStack(spacing: 0) {
+                OrbitScene(date: entry.date)
+                    .aspectRatio(1, contentMode: .fit)
+                StatsPanel(stats: entry.stats, large: true)
+                    .padding(.vertical, 24)
+                    .padding(.trailing, 28)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+            }
+        #if os(iOS)
+        case .accessoryCircular:
+            ZStack {
+                AccessoryWidgetBackground()
+                OrbitScene(date: entry.date, showOrbits: false)
+                    .padding(2)
+            }
+        case .accessoryRectangular:
+            HStack(spacing: 6) {
+                OrbitScene(date: entry.date, showOrbits: false)
+                    .aspectRatio(1, contentMode: .fit)
+                VStack(alignment: .leading, spacing: 0) {
+                    Text("Planets")
+                        .font(.headline)
+                    Text(entry.stats.bestTime.map { "Record : " + StatsPanel.format($0) } ?? "Pas encore de record")
+                        .font(.caption)
+                    Text(entry.stats.gameMode ? "Mode jeu" : "Contemplation")
+                        .font(.caption2)
+                        .foregroundStyle(.secondary)
+                }
+                .lineLimit(1)
+                .minimumScaleFactor(0.7)
+                Spacer(minLength: 0)
+            }
+        case .accessoryInline:
+            Label(entry.stats.bestTime.map { "Soleil en " + StatsPanel.format($0) } ?? "Planets",
+                  systemImage: "sun.max.fill")
+        #endif
         default:
+            // 2×2 : le système solaire seul.
             OrbitScene(date: entry.date)
                 .overlay(alignment: .bottomLeading) {
                     Text("Planets")
@@ -102,31 +162,62 @@ struct PlanetsWidgetView: View {
     }
 }
 
-// MARK: - Statistiques (format moyen)
+/// Statistiques sur une ligne, sous le système solaire (format grand).
+struct StatsRow: View {
+    let stats: PlanetsStats
+
+    var body: some View {
+        HStack(alignment: .lastTextBaseline) {
+            VStack(alignment: .leading, spacing: 2) {
+                Text("Deviens un soleil")
+                    .font(.caption2)
+                    .foregroundStyle(.white.opacity(0.6))
+                Text(stats.bestTime.map(StatsPanel.format) ?? "Pas encore de record")
+                    .font(stats.bestTime == nil ? Font.subheadline.weight(.semibold) : Font.title2.weight(.bold).monospacedDigit())
+                    .foregroundStyle(stats.bestTime == nil ? Color.white.opacity(0.85) : Color(red: 1, green: 0.82, blue: 0.3))
+                    .widgetAccentable()
+            }
+            Spacer(minLength: 8)
+            VStack(alignment: .trailing, spacing: 2) {
+                Label(stats.gameMode ? "Mode jeu" : "Contemplation",
+                      systemImage: stats.gameMode ? "gamecontroller.fill" : "sparkles")
+                Label("\(stats.planetCount) planètes", systemImage: "circle.grid.cross.fill")
+            }
+            .font(.caption)
+            .foregroundStyle(.white.opacity(0.85))
+        }
+        .lineLimit(1)
+        .minimumScaleFactor(0.7)
+    }
+}
+
+// MARK: - Statistiques (formats moyen et très grand)
 
 struct StatsPanel: View {
     let stats: PlanetsStats
+    /// Grands caractères (format très grand de l'iPad et du Mac).
+    var large = false
 
     var body: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text("Planets")
-                .font(.headline)
+                .font(large ? Font.largeTitle.weight(.bold) : Font.headline)
                 .foregroundStyle(.white)
 
             Spacer(minLength: 0)
 
             VStack(alignment: .leading, spacing: 2) {
                 Text("Deviens un soleil")
-                    .font(.caption2)
+                    .font(large ? Font.headline : Font.caption2)
                     .foregroundStyle(.white.opacity(0.6))
                 if let best = stats.bestTime {
                     Text(Self.format(best))
-                        .font(.title2.weight(.bold).monospacedDigit())
+                        .font((large ? Font.system(size: 56) : Font.title2).weight(.bold).monospacedDigit())
                         .foregroundStyle(Color(red: 1, green: 0.82, blue: 0.3))
                         .widgetAccentable()
                 } else {
                     Text("Pas encore de record")
-                        .font(.subheadline.weight(.semibold))
+                        .font(large ? Font.title2.weight(.semibold) : Font.subheadline.weight(.semibold))
                         .foregroundStyle(.white.opacity(0.85))
                 }
             }
@@ -135,10 +226,10 @@ struct StatsPanel: View {
 
             Label(stats.gameMode ? "Mode jeu" : "Contemplation",
                   systemImage: stats.gameMode ? "gamecontroller.fill" : "sparkles")
-                .font(.caption)
+                .font(large ? Font.title3 : Font.caption)
                 .foregroundStyle(.white.opacity(0.85))
             Label("\(stats.planetCount) planètes", systemImage: "circle.grid.cross.fill")
-                .font(.caption)
+                .font(large ? Font.title3 : Font.caption)
                 .foregroundStyle(.white.opacity(0.85))
         }
         .lineLimit(1)
@@ -181,6 +272,8 @@ struct SpaceBackground: View {
 /// chaque planète dépend de l'heure : elles avancent d'une image à l'autre du widget.
 struct OrbitScene: View {
     let date: Date
+    /// Tracé des orbites (masqué sur l'écran verrouillé, trop petit).
+    var showOrbits = true
 
     private struct Orbit {
         /// Demi-grand axe, en part du rayon disponible.
@@ -211,7 +304,7 @@ struct OrbitScene: View {
             let t = date.timeIntervalSinceReferenceDate
 
             // Orbites.
-            for orbit in Self.orbits {
+            for orbit in Self.orbits where showOrbits {
                 let a = orbit.radius * available
                 let rect = CGRect(x: center.x - a, y: center.y - a * Self.tilt, width: 2 * a, height: 2 * a * Self.tilt)
                 context.stroke(Path(ellipseIn: rect), with: .color(.white.opacity(0.12)), lineWidth: 0.7)
@@ -297,6 +390,12 @@ struct SeededRandom {
 }
 
 #Preview(as: .systemSmall) {
+    PlanetsWidget()
+} timeline: {
+    PlanetsEntry(date: .now, stats: .placeholder)
+}
+
+#Preview(as: .systemLarge) {
     PlanetsWidget()
 } timeline: {
     PlanetsEntry(date: .now, stats: .placeholder)

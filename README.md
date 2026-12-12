@@ -88,12 +88,17 @@ en haut à droite, à côté du bouton ⚙︎ (masquable dans les préférences)
 
 ## Widgets
 
-L'extension `PlanetsWidget` ajoute un widget **Planets** en deux formats (iPhone, iPad et Mac) :
+L'extension `PlanetsWidget` ajoute un widget **Planets** disponible dans toutes les tailles
+(la mise en page s'adapte à chacune) :
 
 - **Petit (2×2)** : un petit système solaire, un soleil et quatre planètes sur leurs orbites.
   Les planètes avancent un peu toutes les 15 minutes.
 - **Moyen (4×2)** : le même système solaire, avec le meilleur temps du mode jeu « Deviens un soleil »,
   le mode en cours (jeu ou contemplation) et le nombre de planètes des préférences.
+- **Grand (4×4)** : le système solaire en grand, les statistiques sur une ligne en dessous.
+- **Très grand (8×4, iPad et Mac)** : comme le moyen, en grands caractères.
+- **Écran verrouillé (iPhone, iPad)** : rond (le système solaire), rectangulaire (record et mode)
+  et une ligne (« Soleil en 42 s »).
 
 L'app transmet ces valeurs au widget par le groupe d'apps `group.com.labourel.Planets`
 (`WidgetBridge.swift`, entitlements dans `Entitlements/`).
@@ -110,7 +115,7 @@ L'app transmet ces valeurs au widget par le groupe d'apps `group.com.labourel.Pl
 | `SimulationSettings.swift` | Préférences enregistrées | constantes de `Planets_Prefix.pch` |
 | `PreferencesView.swift` | Écran des préférences | curseurs G / masse de `MainMenu.xib` |
 | `WidgetBridge.swift` | Valeurs transmises aux widgets | — |
-| `PlanetsWidget/` | Extension des widgets (2×2 et 4×2) | — |
+| `PlanetsWidget/` | Extension des widgets (toutes tailles) | — |
 | `Vec2.swift` | Calcul vectoriel | `sommeVecteur:`, `multiplieVecteur:`… |
 
 L'icône d'origine est reprise dans `Assets.xcassets`, avec les nouvelles images du fond (`fond.png`) et du trou noir (`blackhole.png`) et du vaisseau (`ufo.png`).
