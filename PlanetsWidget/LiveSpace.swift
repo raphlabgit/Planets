@@ -5,7 +5,7 @@
 //  L'animation de contemplation dans le widget. Un widget ne peut pas recalculer sa vue en
 //  continu : le système n'affiche que des images successives (les entrées de la chronologie).
 //  On fait donc tourner la vraie simulation de l'app (Simulation.swift, partagé avec l'app) et on
-//  en garde une image toutes les 12 secondes de simulation ; le widget en affiche une par minute.
+//  en garde une image toutes les 6 secondes de simulation ; le widget en affiche une par minute.
 //
 //  Sur iPhone et iPad, entre deux images, tout reste en mouvement grâce à la rotation continue
 //  des aiguilles d'horloge de WidgetKit (ClockHand.swift) : chaque planète file pendant la minute
@@ -88,24 +88,36 @@ struct SpaceFrame {
 
 enum ContemplationRecorder {
     /// Secondes de simulation entre deux images.
-    static let secondsPerFrame = 12.0
+    static let secondsPerFrame = 6.0
     /// Durée du glissement des planètes au changement d'image, sans rotation continue (Mac).
     static let glideDuration = 2.0
 
     /// Réglages propres au widget (ses UserDefaults sont séparés de ceux de l'app) :
     /// contemplation, moins de planètes et plus grosses pour la petite taille du widget.
-    private static func configure() {
+    ///
+    /// Dans un espace aussi petit, les réglages de l'app font tout fusionner puis exploser
+    /// plusieurs fois par minute : presque aucune planète ne survivait d'une image à l'autre,
+    /// et une planète qui disparaît ne peut pas filer. Ces réglages calmes ont été mesurés sur
+    /// le vrai code (plus de 90 % des planètes présentes à l'image suivante, petit comme grand
+    /// widget) : rebond sur les bords (une traversée change l'identifiant de la planète),
+    /// gravité très faible, pas de trou noir ni d'ovni, taille critique haute.
+    private static func configure(size: CGSize) {
         let store = UserDefaults.standard
         SimulationSettings.registerDefaults(in: store)
         store.set(false, forKey: PrefKey.gameMode)
         store.set(false, forKey: PrefKey.showVectors)
         store.set(true, forKey: PrefKey.colorBySize)
-        store.set(40, forKey: PrefKey.planetCount)
-        store.set(5.0, forKey: PrefKey.minSize)
-        store.set(16.0, forKey: PrefKey.maxSize)
-        store.set(120.0, forKey: PrefKey.criticalSize)
-        // Peu de trous noirs : ils avaleraient vite les quelques planètes d'un si petit espace.
-        store.set(60.0, forKey: PrefKey.blackHoleInterval)
+        store.set(EdgeMode.bounce.rawValue, forKey: PrefKey.edgeMode)
+        // Environ une planète pour 2 000 points² (15 dans le petit widget, 40 dans le grand).
+        let area = Double(size.width * size.height)
+        store.set(Int(min(40, max(15, area / 2000))), forKey: PrefKey.planetCount)
+        store.set(3.0, forKey: PrefKey.minSize)
+        store.set(10.0, forKey: PrefKey.maxSize)
+        store.set(40.0, forKey: PrefKey.initialSpeed)
+        store.set(0.01, forKey: PrefKey.gravity)
+        store.set(150.0, forKey: PrefKey.criticalSize)
+        store.set(0.0, forKey: PrefKey.blackHoleInterval)
+        store.set(0, forKey: PrefKey.shipPlanetCount)
     }
 
     /// Fait tourner la contemplation dans une zone de la taille du widget et renvoie `count` images.
@@ -113,7 +125,7 @@ enum ContemplationRecorder {
     static func record(size: CGSize, count: Int, interval: TimeInterval = 60,
                        warmup: Double = 1) -> [SpaceFrame] {
         guard size.width > 1, size.height > 1, count > 0 else { return [] }
-        configure()
+        configure(size: size)
         let simulation = Simulation()
         var date = Date(timeIntervalSinceReferenceDate: 0)
         simulation.update(date: date, size: size)   // création des planètes

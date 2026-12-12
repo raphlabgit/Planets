@@ -41,9 +41,10 @@ struct PlanetsEntry: TimelineEntry {
 }
 
 struct PlanetsProvider: TimelineProvider {
-    /// Une nouvelle image de la contemplation chaque minute, pendant une heure (l'écran
-    /// d'accueil ne change pas d'image plus souvent que chaque minute).
-    static let frameCount = 60
+    /// Une nouvelle image de la contemplation chaque minute, pendant une demi-heure (l'écran
+    /// d'accueil ne change pas d'image plus souvent que chaque minute). Ensuite, nouvelle
+    /// simulation avec toutes ses planètes (les fusions les raréfient peu à peu).
+    static let frameCount = 30
     static let frameInterval: TimeInterval = 60
 
     func placeholder(in context: Context) -> PlanetsEntry {
