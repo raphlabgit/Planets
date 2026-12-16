@@ -65,6 +65,7 @@ struct ContentView: View {
                     : "Touchez pour créer un trou noir")
         }
         .ignoresSafeArea()
+        .onChange(of: gameMode) { WidgetBridge.sync() }
         .overlay(alignment: .topTrailing) {
             controls
                 .padding(12)

@@ -315,6 +315,7 @@ final class Simulation {
         launchDirection = nil
         if case .won(let duration) = state, bestTime.map({ duration < $0 }) ?? true {
             UserDefaults.standard.set(duration, forKey: Self.bestTimeKey)
+            WidgetBridge.sync()
         }
     }
 

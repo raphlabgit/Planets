@@ -10,13 +10,20 @@ import SwiftUI
 
 @main
 struct PlanetsApp: App {
+    @Environment(\.scenePhase) private var scenePhase
+
     init() {
         SimulationSettings.registerDefaults()
+        WidgetBridge.sync()
     }
 
     var body: some Scene {
         WindowGroup {
             ContentView()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            // Les widgets reprennent le mode et le nombre de planètes choisis dans les préférences.
+            if phase != .active { WidgetBridge.sync() }
         }
         #if os(macOS)
         .defaultSize(width: 1024, height: 720)

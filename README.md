@@ -86,6 +86,27 @@ mesure 720 px, et sont adaptées en proportion à la fenêtre réelle : environ 
 Bouton **Réinitialiser l'animation** dans les préférences (et ⌘R sur Mac). Le nombre de planètes s'affiche
 en haut à droite, à côté du bouton ⚙︎ (masquable dans les préférences).
 
+## Widgets
+
+L'extension `PlanetsWidget` ajoute un widget **Planets** disponible dans toutes les tailles
+(la mise en page s'adapte à chacune) :
+
+- **Écran d'accueil et bureau, toutes tailles** (petit 2×2, moyen 4×2, grand 4×4, très grand 8×4 sur iPad et Mac) :
+  l'animation de contemplation seule, sans texte (la vraie simulation de l'app : gravité, fusions, soleils,
+  trous noirs, vaisseau). Un widget ne peut pas recalculer sa vue en continu : il calcule une image toutes les
+  6 secondes de simulation et en affiche une par minute (réglages calmes propres au widget : rebond sur les bords, gravité faible, pas de trou noir ni d'ovni, pour que les planètes survivent d'une image à l'autre). Sur iPhone et iPad, entre deux images,
+  chaque planète file vers sa place suivante, et les trous noirs, les soleils et une petite galaxie tournent,
+  grâce à la rotation continue des aiguilles d'horloge de WidgetKit (`PlanetsWidget/ClockHand.swift`, repris de
+  [ClockHandKit](https://github.com/giljihun/ClockHandKit), licence MIT ; API non documentée, qui peut cesser
+  de fonctionner avec une mise à jour d'iOS). Sur Mac, les planètes glissent 2 secondes à chaque nouvelle image.
+- **Écran verrouillé (iPhone, iPad)** : rond (un petit système solaire), rectangulaire (record et mode)
+  et une ligne (« Soleil en 42 s »).
+
+L'app transmet ces valeurs au widget par le groupe d'apps `group.com.labourel.Planets`
+(`WidgetBridge.swift`, entitlements dans `Entitlements/`). L'extension reprend les fichiers de la
+simulation de l'app (`Simulation.swift`, `Bodies.swift`, `Vec2.swift`, `SimulationSettings.swift`, `SpaceView.swift`)
+et son catalogue d'images.
+
 ## Organisation du code
 
 | Fichier | Rôle | Équivalent Objective-C |
@@ -97,6 +118,8 @@ en haut à droite, à côté du bouton ⚙︎ (masquable dans les préférences)
 | `Bodies.swift` | Structures `Planet`, `BlackHole`, `Ship` et `Laser` | `Planete`, `TrouNoir` |
 | `SimulationSettings.swift` | Préférences enregistrées | constantes de `Planets_Prefix.pch` |
 | `PreferencesView.swift` | Écran des préférences | curseurs G / masse de `MainMenu.xib` |
+| `WidgetBridge.swift` | Valeurs transmises aux widgets | — |
+| `PlanetsWidget/` | Extension des widgets (toutes tailles) | — |
 | `Vec2.swift` | Calcul vectoriel | `sommeVecteur:`, `multiplieVecteur:`… |
 
 L'icône d'origine est reprise dans `Assets.xcassets`, avec les nouvelles images du fond (`fond.png`) et du trou noir (`blackhole.png`) et du vaisseau (`ufo.png`).
